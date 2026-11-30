@@ -1,15 +1,8 @@
 #!/bin/bash
-# DRAI V1: One-Command Reproduction of +3.3% Result
+# DRAI V1: Run the exploratory story comprehension benchmark
 #
 # This script runs the story comprehension benchmark on pythia-410m
-# and validates the +3.3% improvement claim.
-#
-# Expected result:
-#   Baseline: 85.0% accuracy
-#   V1 DRAI:  88.3% accuracy
-#   Delta:    +3.3 percentage points
-#
-# Runtime: ~5-10 minutes on CPU
+# Completion is not evidence of a particular accuracy improvement.
 
 set -e  # Exit on error
 
@@ -20,9 +13,9 @@ echo ""
 echo "This will:"
 echo "  1. Check dependencies"
 echo "  2. Run pythia-410m benchmark"
-echo "  3. Validate +3.3% improvement"
+echo "  3. Save measured results for review"
 echo ""
-echo "Runtime: ~5-10 minutes on CPU"
+echo "Runtime depends on hardware and dependencies; CI has a 45-minute limit."
 echo "=============================================="
 echo ""
 
@@ -50,27 +43,12 @@ echo "  ✓ Dependencies OK"
 echo ""
 
 # Run benchmark
-echo "[2/3] Running benchmark (this takes ~5-10 minutes)..."
+echo "[2/3] Running exploratory benchmark..."
 echo ""
 cd benchmarks/story_comprehension_410m
 python3 run.py
 
-# Check if successful
-if [ $? -eq 0 ]; then
-    echo ""
-    echo "=============================================="
-    echo "[3/3] SUCCESS!"
-    echo "=============================================="
-    echo ""
-    echo "Results saved to:"
-    echo "  benchmarks/story_comprehension_410m/results/comparison.json"
-    echo ""
-    echo "You have successfully reproduced the +3.3% improvement!"
-    echo ""
-else
-    echo ""
-    echo "=============================================="
-    echo "ERROR: Benchmark failed"
-    echo "=============================================="
-    exit 1
-fi
+echo ""
+echo "Benchmark process completed. Review measured results at:"
+echo "  benchmarks/story_comprehension_410m/results/v1_final/comparison.json"
+echo "Process completion does not validate an improvement or reproduce the historical +3.3% result."
