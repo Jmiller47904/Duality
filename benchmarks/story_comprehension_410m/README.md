@@ -40,3 +40,8 @@ For the controlled three-condition comparison, see
 ~~~bash
 python benchmarks/story_comprehension_410m/run.py
 ~~~
+
+The root wrapper `bash scripts/run_reproduction_410m.sh` reports process
+completion only. Inspect `results/v1_final/comparison.json` for measured
+accuracy and delta; a zero exit code does not reproduce the historical result.
+The scheduled workflow is bounded to 45 minutes and may time out on hosted CPUs.
