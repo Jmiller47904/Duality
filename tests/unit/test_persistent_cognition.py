@@ -717,3 +717,25 @@ def test_persistent_state_rejects_nonfinite_json_constants():
     )
     with pytest.raises(ValueError, match="invalid numeric constant"):
         PersistentMemoryStore._decode_state(serialized)
+
+
+def test_snapshot_diff_is_isolated_and_checks_integrity(tmp_path):
+    a = MemoryState(torch.zeros(1, 2, 3), torch.ones(1, 2), torch.zeros(1))
+    b = MemoryState(a.attractors.clone(), a.strengths + 1, a.timestep.clone())
+    with PersistentMemoryStore(tmp_path / "diff.sqlite3") as store:
+        store.save_snapshot("a", "left", (None, a))
+        store.save_snapshot("a", "right", (None, b))
+        store.save_model_state("a", (None,))
+        assert store.compare_snapshots("a", "left", "left")["equal"]
+        diff = store.compare_snapshots("a", "left", "right")
+        assert diff["changed_layers"] == [{"index": 1, "changed_fields": ["strengths"]}]
+        assert store.load_model_state("a") == (None,)
+        assert torch.equal(store.load_snapshot("a", "left")[1].strengths, a.strengths)
+        with pytest.raises(KeyError):
+            store.compare_snapshots("other", "left", "right")
+        store.save_snapshot("a", "short", (None,))
+        assert store.compare_snapshots("a", "short", "left")["changed_layers"] == [{"index": 1, "changed_fields": ["layer_presence"]}]
+        store.connection.execute("UPDATE model_snapshot SET payload = '{}' WHERE label = 'right'")
+        store.connection.commit()
+        with pytest.raises(ValueError, match="checksum"):
+            store.compare_snapshots("a", "left", "right")
