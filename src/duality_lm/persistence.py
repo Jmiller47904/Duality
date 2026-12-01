@@ -872,6 +872,33 @@ class PersistentMemoryStore:
             raise ValueError("snapshot checksum mismatch")
         return self._decode_state(row["payload"], device)
 
+    def compare_snapshots(self, identity: str, left: str, right: str) -> Dict[str, Any]:
+        """Compare verified CPU snapshots without changing active or saved state.
+
+        Report structural/tensor equality only, not semantic recall or consciousness.
+        No tensor values or provenance content are included in this summary.
+        """
+        before = self.load_snapshot(identity, left, device="cpu")
+        after = self.load_snapshot(identity, right, device="cpu")
+        layers = []
+        for index in range(max(len(before), len(after))):
+            a = before[index] if index < len(before) else None
+            b = after[index] if index < len(after) else None
+            changes = []
+            if index >= len(before) or index >= len(after):
+                changes.append("layer_presence")
+            elif (a is None) != (b is None):
+                changes.append("memory_presence")
+            elif a is not None and b is not None:
+                for field in ("attractors", "strengths", "timestep"):
+                    x, y = getattr(a, field), getattr(b, field)
+                    if x.shape != y.shape or x.dtype != y.dtype or not torch.equal(x, y):
+                        changes.append(field)
+            if changes:
+                layers.append({"index": index, "changed_fields": changes})
+        return {"equal": not layers, "left_layers": len(before),
+                "right_layers": len(after), "changed_layers": layers}
+
     def save_self_model(self, model: SelfModel) -> None:
         _validate_identity(model.identity)
         timestamp = time.time()
