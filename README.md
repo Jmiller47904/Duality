@@ -340,3 +340,14 @@ Apache 2.0 – see `LICENSE` for details.
 
 **Built by Halcyon AI Research**  
 Internal state for transformers — finally.
+
+### Snapshot drift review (proposed source API)
+
+`store.compare_snapshots(identity, "before", "after")` loads both named snapshots
+with existing checksum checks on CPU and reports changed layer indices and fields
+(`attractors`, `strengths`, `timestep`, or structural presence). It leaves active
+state and snapshots untouched and includes no tensor values or provenance content.
+Equality includes shape and dtype; it is exact, not a tolerance-based metric.
+Both snapshots must belong to the same identity. Missing/corrupt snapshots fail
+through the existing loader. Peak memory includes both decoded snapshots.
+This measures stored state drift, not recall quality or consciousness.
