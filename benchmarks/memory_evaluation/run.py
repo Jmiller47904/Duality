@@ -46,8 +46,12 @@ _STATE_BUFFER_NAMES = (
 def validate_cases(cases: Sequence[Mapping[str, object]]) -> None:
     """Reject malformed or ambiguous cases before loading a large model."""
 
+    if not cases:
+        raise ValueError("case dataset must not be empty")
     seen = set()
     for case in cases:
+        if not isinstance(case, Mapping):
+            raise ValueError("each case must be an object")
         case_id = str(case.get("case_id", ""))
         if not case_id or case_id in seen:
             raise ValueError("case_id values must be present and unique")
@@ -88,6 +92,17 @@ def load_cases(path: Optional[Path] = None) -> List[Dict[str, object]]:
                         raise ValueError(f"invalid JSONL on line {line_number}") from exc
     validate_cases(cases)
     return cases
+
+
+def dataset_manifest(cases):
+    """Describe ordered normalized input without returning conversation text."""
+    validate_cases(cases)
+    encoded = json.dumps(cases, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return {
+        "case_count": len(cases),
+        "category_counts": {category: sum(c["category"] == category for c in cases) for category in CATEGORIES},
+        "dataset_sha256": hashlib.sha256(encoded.encode("utf-8")).hexdigest(),
+    }
 
 
 def format_question(case: Mapping[str, object]) -> str:
@@ -489,6 +504,7 @@ def run_benchmark(
             "score": "mean token log likelihood of each complete answer option",
             "state_reset": "DRAI state reset before every independent conversation",
             "candidate_isolation": "restore post-context state before each option",
+            "dataset_sha256": dataset_manifest(cases)["dataset_sha256"],
             "case_count": len(cases),
             "category_counts": {
                 category: sum(case["category"] == category for case in cases)
@@ -515,6 +531,7 @@ def main() -> None:
         default=0,
         help="optional pilot cap; zero uses all cases",
     )
+    parser.add_argument("--validate-only", action="store_true", help="validate cases and print provenance without loading model weights")
     args = parser.parse_args()
 
     cases = load_cases(args.cases)
@@ -526,6 +543,10 @@ def main() -> None:
                 case for case in cases if case["category"] == category
             ][:args.max_per_category]
         ]
+
+    if args.validate_only:
+        print(json.dumps(dataset_manifest(cases), indent=2))
+        return
 
     report = run_benchmark(
         model_name=args.model,
