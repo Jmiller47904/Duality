@@ -42,3 +42,31 @@ def test_accuracy_interval_is_bounded_and_reproducible():
     second = cluster_bootstrap_ci(cases, values, seed=19, replicates=500)
     assert first == second
     assert 0.0 <= first["ci95"][0] <= first["mean"] <= first["ci95"][1] <= 1.0
+
+
+def test_dataset_manifest_detects_content_and_order_without_disclosing_text():
+    import json
+    from benchmarks.memory_evaluation.run import dataset_manifest
+    cases = [dict(c) for c in CASES[:2]]
+    first = dataset_manifest(cases)
+    assert first == dataset_manifest(cases)
+    assert first != dataset_manifest(list(reversed(cases)))
+    cases[0]["question"] += " changed"
+    assert first != dataset_manifest(cases)
+    assert "sessions" not in json.dumps(first)
+
+
+def test_preflight_rejects_empty_and_nonobject_cases():
+    import pytest
+    for cases in ([], [None], ["text"]):
+        with pytest.raises(ValueError):
+            validate_cases(cases)
+
+
+def test_validate_only_does_not_load_model(monkeypatch, capsys):
+    from benchmarks.memory_evaluation import run
+    monkeypatch.setattr(run, "_load_model", lambda *a: (_ for _ in ()).throw(AssertionError("model loaded")))
+    monkeypatch.setattr(run.sys, "argv", ["run.py", "--validate-only", "--max-per-category", "1"])
+    run.main()
+    import json
+    assert json.loads(capsys.readouterr().out)["case_count"] == 5

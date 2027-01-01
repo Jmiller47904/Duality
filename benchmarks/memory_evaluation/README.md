@@ -60,3 +60,18 @@ conflict_resolution, and abstention.
 The older story benchmark remains available for historical comparison. It puts
 the full story in every question prompt, so it does not test recall after prior
 history has been withheld.
+
+## Dataset preflight (January 2027 branch preview)
+
+Run `python benchmarks/memory_evaluation/run.py --validate-only` (optionally
+`--cases cases.jsonl --max-per-category 1`) before starting an evaluation.
+This validates the selected cases and prints counts plus a SHA-256 fingerprint
+of normalized JSON, including case order. It never loads model weights or runs
+inference, but the installed Python/PyTorch dependencies are still required.
+Full evaluation reports now include the same fingerprint in `protocol`.
+The digest detects dataset changes; it is not an authenticity proof, privacy
+mechanism, or evidence of model quality. Preflight does not check token lengths.
+
+Priorities: (1) dataset preflight (this PR; high value, low effort/risk),
+(2) compatible-report regression comparison (high value, medium effort/risk),
+(3) longer interference cases (medium value, medium effort, higher evaluation cost).
